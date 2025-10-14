@@ -268,45 +268,21 @@ class PdfService {
     if (alsoSaveToDisk) await _savePdfFile(pdf, fileName);
     await Printing.sharePdf(bytes: await pdf.save(), filename: '$fileName.pdf');
   }
-
   static Future<Map<String, dynamic>?> _savePdfFile(
-    pw.Document pdf,
-    String fileName,
-  ) async {
-    Map<String, dynamic> info;
+      pw.Document pdf,
+      String fileName,
+      ) async {
     final bytes = await pdf.save();
+    final dir = await getApplicationDocumentsDirectory();
+    final path = '${dir.path}/$fileName${DateTime.now().millisecondsSinceEpoch}.pdf';
+    final file = File(path);
+    await file.writeAsBytes(bytes);
 
-    if (kIsWeb) {
-      info = {
-        'name': fileName,
-        'date': DateFormat('yMMMd HH:mm').format(DateTime.now()),
-        'bytes': base64Encode(bytes),
-        'path': '',
-      };
-    } else {
-      if (Platform.isAndroid || Platform.isIOS) {
-        final status = await Permission.storage.request();
-        if (!status.isGranted) return null;
-      }
-
-      final dir =
-          Platform.isAndroid
-              ? await getExternalStorageDirectory()
-              : await getApplicationDocumentsDirectory();
-
-      if (dir == null) return null;
-
-      final path =
-          '${dir.path}/$fileName${DateTime.now().millisecondsSinceEpoch}.pdf';
-      final file = File(path);
-      await file.writeAsBytes(bytes);
-
-      info = {
-        'path': path,
-        'name': fileName,
-        'date': DateFormat('yMMMd HH:mm').format(DateTime.now()),
-      };
-    }
+    final info = {
+      'path': path,
+      'name': fileName,
+      'date': DateFormat('yMMMd HH:mm').format(DateTime.now()),
+    };
 
     final prefs = await SharedPreferences.getInstance();
     final history = prefs.getStringList('pdf_history') ?? [];
@@ -314,6 +290,53 @@ class PdfService {
     await prefs.setStringList('pdf_history', history);
     return info;
   }
+
+  // static Future<Map<String, dynamic>?> _savePdfFile(
+  //   pw.Document pdf,
+  //   String fileName,
+  // ) async
+  // {
+  //   Map<String, dynamic> info;
+  //   final bytes = await pdf.save();
+  //
+  //   if (kIsWeb) {
+  //     info = {
+  //       'name': fileName,
+  //       'date': DateFormat('yMMMd HH:mm').format(DateTime.now()),
+  //       'bytes': base64Encode(bytes),
+  //       'path': '',
+  //     };
+  //   } else {
+  //     if (Platform.isAndroid || Platform.isIOS) {
+  //       final status = await Permission.storage.request();
+  //       if (!status.isGranted) return null;
+  //     }
+  //
+  //     final dir =
+  //         Platform.isAndroid
+  //             ? await getExternalStorageDirectory()
+  //             : await getApplicationDocumentsDirectory();
+  //
+  //     if (dir == null) return null;
+  //
+  //     final path =
+  //         '${dir.path}/$fileName${DateTime.now().millisecondsSinceEpoch}.pdf';
+  //     final file = File(path);
+  //     await file.writeAsBytes(bytes);
+  //
+  //     info = {
+  //       'path': path,
+  //       'name': fileName,
+  //       'date': DateFormat('yMMMd HH:mm').format(DateTime.now()),
+  //     };
+  //   }
+  //
+  //   final prefs = await SharedPreferences.getInstance();
+  //   final history = prefs.getStringList('pdf_history') ?? [];
+  //   history.insert(0, jsonEncode(info));
+  //   await prefs.setStringList('pdf_history', history);
+  //   return info;
+  // }
 }
 
 void main() => runApp(const MyApp());
